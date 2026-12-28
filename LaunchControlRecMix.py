@@ -265,6 +265,9 @@ class LaunchControlRecMix(ControlSurface):
                 self.show_message("ARM %s | %s" % ("ON" if should_arm else "OFF", track.name))
 
             elif index == 1:  # Arrangement record
+                if not song.record_mode and not getattr(track, "arm", False):
+                    self.show_message("Arm the selected track before recording")
+                    return
                 song.record_mode = not song.record_mode
                 self.show_message(
                     "Arrangement Record " + ("ON" if song.record_mode else "OFF")
