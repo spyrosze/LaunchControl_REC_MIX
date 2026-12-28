@@ -63,7 +63,7 @@ class LaunchControlRecMix(ControlSurface):
             self.song().add_is_playing_listener(self._on_transport_changed)
             self.song().add_record_mode_listener(self._on_record_state_changed)
             self.song().add_metronome_listener(self._on_metronome_changed)
-            self.song().add_overdub_listener(self._on_overdub_changed)
+            self.song().add_loop_listener(self._on_loop_changed)
         except Exception:
             pass
 
@@ -74,7 +74,7 @@ class LaunchControlRecMix(ControlSurface):
     def _create_controls(self):
         cc_groups = (TOP_KNOB_CCS, MIDDLE_KNOB_CCS)
         for row, cc_values in enumerate(cc_groups):
-            for col, cc in enumerate(cc_values):
+            for col, cc in enumerate(cc_values[:2]):
                 index = row * 8 + col
                 knob = EncoderElement(
                     MIDI_CC_TYPE, MIDI_CHANNEL, cc, Live.MidiMap.MapMode.absolute
@@ -89,7 +89,7 @@ class LaunchControlRecMix(ControlSurface):
 
         # Pad order:
         # 1 ARM, 2 REC, 3 PLAY, 4 STOP,
-        # 5 UNDO, 6 METRO, 7 OVERDUB, 8 SOLO
+        # 5 UNDO, 6 METRO, 7 LOOP, 8 SOLO
         for index, note in enumerate(PAD_NOTES):
             pad = ButtonElement(True, MIDI_NOTE_TYPE, MIDI_CHANNEL, note)
             pad.add_value_listener(
@@ -142,7 +142,7 @@ class LaunchControlRecMix(ControlSurface):
             self._set_pad(3, LED_RED_LOW if not song.is_playing else LED_OFF)
             self._set_pad(4, LED_OFF)
             self._set_pad(5, LED_AMBER_FULL if song.metronome else LED_OFF)
-            self._set_pad(6, LED_AMBER_FULL if song.overdub else LED_OFF)
+            self._set_pad(6, LED_AMBER_FULL if song.loop else LED_OFF)
 
             self._set_pad(7, LED_AMBER_FULL if track.solo else LED_OFF)
         except Exception:
@@ -191,21 +191,21 @@ class LaunchControlRecMix(ControlSurface):
     def _on_metronome_changed(self):
         self._refresh_pad_lights()
 
-    def _on_overdub_changed(self):
+    def _on_loop_changed(self):
         self._refresh_pad_lights()
 
     def _parameter_for_knob(self, index):
-        tracks = self._tracks()
-        track_index = self._selected_track_index() + (index % 8)
-        if track_index < 0 or track_index >= len(tracks):
-            return None
-
-        track = tracks[track_index]
         try:
-            mixer = track.mixer_device
-            if index < 8:
+            mixer = self.song().view.selected_track.mixer_device
+            if index == 0:
                 return mixer.volume
-            return mixer.panning
+            if index == 8:
+                return mixer.panning
+            if index == 1:
+                return mixer.sends[0]
+            if index == 9:
+                return mixer.sends[1]
+            return None
         except Exception:
             return None
 
@@ -239,6 +239,12 @@ class LaunchControlRecMix(ControlSurface):
                 self._pickup_latched[index] = True
 
             parameter.value = low + physical * (high - low)
+            if index in (1, 8, 9):
+                self.show_message("%s | %s: %s" % (
+                    self.song().view.selected_track.name,
+                    {1: "Send 1", 8: "Pan", 9: "Send 2"}[index],
+                    str(parameter),
+                ))
 
         except Exception:
             self.log_message("REC-MIX: knob mapping error on control %d" % (index + 1))
@@ -289,9 +295,9 @@ class LaunchControlRecMix(ControlSurface):
                 song.metronome = not song.metronome
                 self.show_message("Metronome " + ("ON" if song.metronome else "OFF"))
 
-            elif index == 6:  # Overdub
-                song.overdub = not song.overdub
-                self.show_message("Overdub " + ("ON" if song.overdub else "OFF"))
+            elif index == 6:  # Arrangement loop
+                song.loop = not song.loop
+                self.show_message("Arrangement Loop " + ("ON" if song.loop else "OFF"))
 
             elif index == 7:  # Toggle solo
                 track.solo = not track.solo
@@ -357,7 +363,7 @@ class LaunchControlRecMix(ControlSurface):
             song.remove_is_playing_listener(self._on_transport_changed)
             song.remove_record_mode_listener(self._on_record_state_changed)
             song.remove_metronome_listener(self._on_metronome_changed)
-            song.remove_overdub_listener(self._on_overdub_changed)
+            song.remove_loop_listener(self._on_loop_changed)
         except Exception:
             pass
 
