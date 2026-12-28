@@ -10,6 +10,7 @@
 # If the pad note numbers or arrow directions differ on the physical unit,
 # edit the constants below. No hardware MIDI test has been performed yet.
 
+import math
 import Live
 
 from _Framework.ControlSurface import ControlSurface
@@ -74,7 +75,7 @@ class LaunchControlRecMix(ControlSurface):
     def _create_controls(self):
         cc_groups = (TOP_KNOB_CCS, MIDDLE_KNOB_CCS)
         for row, cc_values in enumerate(cc_groups):
-            for col, cc in enumerate(cc_values[:2]):
+            for col, cc in enumerate(cc_values[:3]):
                 index = row * 8 + col
                 knob = EncoderElement(
                     MIDI_CC_TYPE, MIDI_CHANNEL, cc, Live.MidiMap.MapMode.absolute
@@ -210,6 +211,31 @@ class LaunchControlRecMix(ControlSurface):
             return None
 
     def _on_knob(self, index, value):
+        if index in (2, 10):
+            previous = self._pickup_last[index]
+            self._pickup_last[index] = value
+            if previous is None or value == previous:
+                return
+            song = self.song()
+            start = song.loop_start
+            end = start + song.loop_length
+            bar = float(song.signature_numerator) * 4.0 / song.signature_denominator
+            delta = value - previous
+            if index == 2:
+                latest_start = max(0.0, math.floor((end - bar) / bar) * bar)
+                new_start = max(0.0, min(latest_start, (round(start / bar) + delta) * bar))
+                song.loop_length = end - new_start
+                song.loop_start = new_start
+            else:
+                earliest_end = math.ceil((start + bar) / bar) * bar
+                new_end = max(earliest_end, (round(end / bar) + delta) * bar)
+                song.loop_length = new_end - start
+            self.show_message("Loop %s: %.2f beats" % (
+                "start" if index == 2 else "end",
+                song.loop_start if index == 2 else song.loop_start + song.loop_length,
+            ))
+            return
+
         parameter = self._parameter_for_knob(index)
         if parameter is None:
             return
