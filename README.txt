@@ -11,14 +11,14 @@ Controller: original Novation Launch Control, User template 1.
 - Left/right buttons (assumed CC 114/115): select previous/next track.
 - Up/down buttons (assumed CC 116/117): select previous/next device on the selected track.
 - Pads (assumed note numbers 9, 10, 11, 12, 25, 26, 27, 28):
-  1. Arm selected track exclusively
+  1. Toggle arm on the selected track (arming disarms other tracks)
   2. Toggle Arrangement Record
   3. Play
   4. Stop
   5. Undo
   6. Toggle metronome
   7. Toggle overdub
-  8. Cycle monitoring IN/AUTO/OFF
+  8. Toggle solo on the selected track
 
 ## Important limitations
 
@@ -26,17 +26,53 @@ This is an initial, untested prototype. The CCs and note names were read from th
 
 Pad LED feedback is included:
 - ARM: red while the selected track is armed.
-- REC: flashing red while record mode is enabled.
+- REC: full red while record mode is enabled, dim red otherwise.
 - PLAY: green while the transport is playing.
 - STOP: dim red when stopped.
 - UNDO: off, because it has no persistent state.
 - METRO: amber while the metronome is enabled.
 - OVERDUB: green while overdub is enabled.
-- MONITOR: green for IN, amber for AUTO, and off for OFF.
+- SOLO: amber while the selected track is soloed.
+
+## LED velocity values for reference
+
+Normal use:
+
+| Colour / state | Decimal | Hex |
+| --- | ---: | --- |
+| Off | 12 | 0Ch |
+| Red (low) | 13 | 0Dh |
+| Red (full) | 15 | 0Fh |
+| Green (low) | 28 | 1Ch |
+| Amber (low) | 29 | 1Dh |
+| Green (full) | 60 | 3Ch |
+| Yellow (full) | 62 | 3Eh |
+| Amber (full) | 63 | 3Fh |
+
+Flashing values:
+
+| Colour | Decimal | Hex |
+| --- | ---: | --- |
+| Green (full) | 56 | 38h |
+| Yellow (full) | 58 | 3Ah |
+| Amber (full) | 59 | 3Bh |
+| Red (full) | 11 | 0Bh |
+
+Source: Novation Launch Control Programmer's Reference Guide:
+https://fael-downloads-prod.focusrite.com/customer/prod/s3fs-public/novation/downloads/6958/launch-control-programmers-reference-guide.pdf
 
 The script uses Live's status bar messages for basic text feedback.
 
 The volume parameter is controlled across its Live parameter range. We can refine the volume taper after the first test if it feels too sensitive near the bottom.
+
+
+## help
+Setting	Recommended use
+Monitor In	Playing instruments live without arming tracks
+Monitor Auto	Playing, recording and looping instruments
+Monitor Off	Clip playback without live input
+Overdub On	Building existing MIDI loops
+Overdub Off	Performing without adding notes to loops, when not recording
 
 ## Install
 

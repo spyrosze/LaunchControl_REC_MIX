@@ -38,6 +38,7 @@ LED_OFF = 12
 LED_RED_LOW = 13
 LED_RED_FULL = 15
 LED_AMBER_FULL = 63
+LED_GREEN_LOW = 28
 LED_GREEN_FULL = 60
 
 
@@ -88,7 +89,7 @@ class LaunchControlRecMix(ControlSurface):
 
         # Pad order:
         # 1 ARM, 2 REC, 3 PLAY, 4 STOP,
-        # 5 UNDO, 6 METRO, 7 OVERDUB, 8 MONITOR
+        # 5 UNDO, 6 METRO, 7 OVERDUB, 8 SOLO
         for index, note in enumerate(PAD_NOTES):
             pad = ButtonElement(True, MIDI_NOTE_TYPE, MIDI_CHANNEL, note)
             pad.add_value_listener(
@@ -137,20 +138,13 @@ class LaunchControlRecMix(ControlSurface):
             self._set_pad(0, LED_RED_FULL if armed else LED_OFF)
 
             self._set_pad(1, LED_RED_FULL if song.record_mode else LED_RED_LOW)
-            self._set_pad(2, LED_GREEN_FULL if song.is_playing else LED_OFF)
+            self._set_pad(2, LED_GREEN_FULL if song.is_playing else LED_GREEN_LOW)
             self._set_pad(3, LED_RED_LOW if not song.is_playing else LED_OFF)
             self._set_pad(4, LED_OFF)
             self._set_pad(5, LED_AMBER_FULL if song.metronome else LED_OFF)
-            self._set_pad(6, LED_GREEN_FULL if song.overdub else LED_OFF)
+            self._set_pad(6, LED_AMBER_FULL if song.overdub else LED_OFF)
 
-            state = int(track.monitoring_state)
-            if state == 0:
-                monitor_light = LED_GREEN_FULL
-            elif state == 1:
-                monitor_light = LED_AMBER_FULL
-            else:
-                monitor_light = LED_OFF
-            self._set_pad(7, monitor_light)
+            self._set_pad(7, LED_AMBER_FULL if track.solo else LED_OFF)
         except Exception:
             pass
 
@@ -158,7 +152,10 @@ class LaunchControlRecMix(ControlSurface):
         if self._monitored_track is not None:
             try:
                 self._monitored_track.remove_arm_listener(self._refresh_pad_lights)
-                self._monitored_track.remove_monitoring_state_listener(
+            except Exception:
+                pass
+            try:
+                self._monitored_track.remove_solo_listener(
                     self._refresh_pad_lights
                 )
             except Exception:
@@ -168,7 +165,10 @@ class LaunchControlRecMix(ControlSurface):
         if track is not None:
             try:
                 track.add_arm_listener(self._refresh_pad_lights)
-                track.add_monitoring_state_listener(self._refresh_pad_lights)
+            except Exception:
+                pass
+            try:
+                track.add_solo_listener(self._refresh_pad_lights)
             except Exception:
                 pass
 
@@ -290,16 +290,9 @@ class LaunchControlRecMix(ControlSurface):
                 song.overdub = not song.overdub
                 self.show_message("Overdub " + ("ON" if song.overdub else "OFF"))
 
-            elif index == 7:  # Cycle monitoring: IN -> AUTO -> OFF
-                states = (0, 1, 2)
-                current = int(track.monitoring_state)
-                track.monitoring_state = states[
-                    (states.index(current) + 1) % len(states)
-                ]
-                labels = {0: "IN", 1: "AUTO", 2: "OFF"}
-                self.show_message(
-                    "Monitor " + labels.get(int(track.monitoring_state), "")
-                )
+            elif index == 7:  # Toggle solo
+                track.solo = not track.solo
+                self.show_message("Solo " + ("ON" if track.solo else "OFF"))
         except Exception:
             self.log_message("REC-MIX: pad action failed (pad %d)" % (index + 1))
             self.show_message("REC-MIX: pad %d action failed" % (index + 1))
@@ -368,7 +361,10 @@ class LaunchControlRecMix(ControlSurface):
         if self._monitored_track is not None:
             try:
                 self._monitored_track.remove_arm_listener(self._refresh_pad_lights)
-                self._monitored_track.remove_monitoring_state_listener(
+            except Exception:
+                pass
+            try:
+                self._monitored_track.remove_solo_listener(
                     self._refresh_pad_lights
                 )
             except Exception:
