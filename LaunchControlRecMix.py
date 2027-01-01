@@ -38,6 +38,7 @@ PICKUP_TOLERANCE = 1.0 / 127.0
 LED_OFF = 12
 LED_RED_LOW = 13
 LED_RED_FULL = 15
+LED_AMBER_LOW = 29
 LED_AMBER_FULL = 63
 LED_GREEN_LOW = 28
 LED_GREEN_FULL = 60
@@ -143,7 +144,7 @@ class LaunchControlRecMix(ControlSurface):
             self._set_pad(3, LED_RED_LOW if not song.is_playing else LED_OFF)
             self._set_pad(4, LED_OFF)
             self._set_pad(5, LED_AMBER_FULL if song.metronome else LED_OFF)
-            self._set_pad(6, LED_AMBER_FULL if song.loop else LED_OFF)
+            self._set_pad(6, LED_OFF if song.loop else LED_AMBER_LOW)
 
             self._set_pad(7, LED_AMBER_FULL if track.solo else LED_OFF)
         except Exception:
