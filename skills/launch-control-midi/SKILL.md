@@ -5,7 +5,7 @@ description: Use the repository's Novation Launch Control MIDI mappings and Able
 
 # Launch Control MIDI
 
-Use `LaunchControlRecMix.py` at the repository root as the source for the existing REC-MIX template and its Live Remote Script patterns. Its target is Ableton Live 10.1.x and the Python 2 `_Framework` API. Preserve compatibility when adapting that script unless the requested target differs.
+Use `LaunchControl_REC_MIX/LaunchControlRecMix.py` as the source for the existing REC-MIX template and its Live Remote Script patterns. Its target is Ableton Live 10.1.x and the Python 2 `_Framework` API. Preserve compatibility when adapting that script unless the requested target differs.
 
 ## Existing REC-MIX template
 
