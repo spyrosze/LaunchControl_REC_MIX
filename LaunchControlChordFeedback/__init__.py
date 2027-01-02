@@ -36,9 +36,13 @@ class ChordFeedback(ControlSurface):
             scale = SCALES[self._minor]
             notes = [NAMES[(self._key + scale[d % 7]) % 12]
                      for d in (value, value + 2, value + 4)]
-            self.show_message('Chords: %s %s | pad %d: %s' % (
+            intervals = tuple((scale[(value + offset) % 7] - scale[value % 7]) % 12
+                              for offset in (2, 4))
+            quality = {(4, 7): 'major', (3, 7): 'minor',
+                       (3, 6): 'diminished'}[intervals]
+            self.show_message('Chords: %s %s | pad %d: %s %s (%s)' % (
                 NAMES[self._key], 'minor' if self._minor else 'major',
-                value + 1, ' '.join(notes)))
+                value + 1, notes[0], quality, ' '.join(notes)))
             return
         self.show_message('Chords: %s %s' % (
             NAMES[self._key], 'minor' if self._minor else 'major'))
